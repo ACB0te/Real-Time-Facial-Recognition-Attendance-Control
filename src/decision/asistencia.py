@@ -54,7 +54,7 @@ class Seguidor:
                 continue
             if pista.cumple_criterios(self.min_vista, self.umbral, self.margen):
                 pista.confirmar()
-                if pista.nombre not in self.asistencia:          # apuntar una sola vez
+                if pista.nombre != "desconocido" and pista.nombre not in self.asistencia:
                     self.asistencia[pista.nombre] = datetime.now()
                     nuevos.append(pista.nombre)
 
