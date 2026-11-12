@@ -141,3 +141,19 @@ def clasificar_knn(knn, vector, k=5):
     probs = probabilidades_knn(knn, vector, k)
     nombre = max(probs, key=probs.get)
     return nombre, probs[nombre]
+
+#Filtro de desconocidos
+
+def cargar_medias(nombre_archivo="knn.npz"):
+    """Vector medio (normalizado) de cada persona registrada: {nombre: vector}."""
+    X, y = cargar_knn(nombre_archivo)
+    medias = {}
+    for nombre in np.unique(y):
+        m = X[y == nombre].mean(axis=0)
+        medias[str(nombre)] = m / np.linalg.norm(m)
+    return medias
+
+
+def similitud_maxima(medias, vector):
+    """Similitud del coseno con la persona registrada más parecida."""
+    return max(float(m @ vector) for m in medias.values())
