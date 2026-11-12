@@ -1,10 +1,13 @@
 import cv2
 
-from src.reconocimiento_caras.embbedings import cargar_svm
+from src.reconocimiento_caras.embbedings import cargar_svm, cargar_knn, cargar_medias
 from src.reconocimiento_caras.reconocimiento import procesar_frame, dibujar_pistas
 from src.decision.asistencia import Seguidor
 
-svm = cargar_svm()
+METODO = "svm"   # o "knn"
+
+modelo = cargar_svm() if METODO == "svm" else cargar_knn()
+medias = cargar_medias()
 seguidor = Seguidor()
 
 CAMARA = 1   # en este Mac la 0 da imagen en negro (cámara virtual); la 1 es la webcam
@@ -17,7 +20,7 @@ while True:
     if not ok:
         break
 
-    detecciones = procesar_frame(frame, svm, metodo="svm")
+    detecciones = procesar_frame(frame, modelo, medias, metodo=METODO)
     for nombre in seguidor.actualizar(detecciones):
         print(f"{nombre} ha entrado")
 
