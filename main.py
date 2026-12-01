@@ -3,30 +3,69 @@ import cv2
 from src.reconocimiento_caras.embbedings import cargar_svm, cargar_knn, cargar_medias
 from src.reconocimiento_caras.reconocimiento import procesar_frame, dibujar_pistas
 from src.decision.asistencia import Seguidor
+from src.desbloqueo.tarjeta import cargar_llave, detectar_tarjeta, posicion, dibujar_tarjeta
+from src.desbloqueo.secuencia import Secuencia
 
-METODO = "svm"   # o "knn"
+# ---------------------------------------------------------------- Configuración
+METODO = "svm"           # o "knn"
+CLAVE = (0, 90, 180)     # posiciones de la tarjeta, en orden
+CAMARA = 1               # en este Mac la 0 da imagen en negro (cámara virtual); la 1 es la webcam
 
+# ---------------------------------------------------------------- Carga (una vez)
 modelo = cargar_svm() if METODO == "svm" else cargar_knn()
 medias = cargar_medias()
 seguidor = Seguidor()
 
-CAMARA = 1   # en este Mac la 0 da imagen en negro (cámara virtual); la 1 es la webcam
+llave = cargar_llave()
+secuencia = Secuencia(clave=CLAVE)
+
+
+def escribir(frame, texto, color):
+    """Barra de estado arriba a la izquierda."""
+    cv2.rectangle(frame, (0, 0), (frame.shape[1], 45), (0, 0, 0), -1)
+    cv2.putText(frame, texto, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2)
+
+
+def modo_desbloqueo(frame):
+    """Busca la tarjeta y avanza la secuencia. Devuelve True al desbloquear."""
+    tarjeta = detectar_tarjeta(frame, llave)
+    pos = posicion(tarjeta["angulo"]) if tarjeta else None
+    if tarjeta:
+        dibujar_tarjeta(frame, tarjeta, f"{pos}" if pos is not None else "...")
+
+    desbloqueado = secuencia.actualizar(pos)
+    escribir(frame, f"BLOQUEADO  |  {secuencia.progreso()}", (0, 0, 255))
+    return desbloqueado
+
+
+def modo_reconocimiento(frame):
+    """Reconoce las caras y apunta a quien entra."""
+    detecciones = procesar_frame(frame, modelo, medias, metodo=METODO)
+    for nombre in seguidor.actualizar(detecciones):
+        print(f"{nombre} ha entrado")
+
+    dibujar_pistas(frame, seguidor.pistas)
+    escribir(frame, f"PASANDO LISTA  |  Presentes: {len(seguidor.asistencia)}", (0, 200, 0))
+
+
+# ---------------------------------------------------------------- Bucle
 cap = cv2.VideoCapture(CAMARA, cv2.CAP_AVFOUNDATION)
 cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)   # 1920x1080 es más lento de procesar
 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
+
+modo = "desbloqueo"
 
 while True:
     ok, frame = cap.read()
     if not ok:
         break
 
-    detecciones = procesar_frame(frame, modelo, medias, metodo=METODO)
-    for nombre in seguidor.actualizar(detecciones):
-        print(f"{nombre} ha entrado")
-
-    dibujar_pistas(frame, seguidor.pistas)
-    cv2.putText(frame, f"Presentes: {len(seguidor.asistencia)}", (10, 30),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
+    if modo == "desbloqueo":
+        if modo_desbloqueo(frame):
+            modo = "reconocimiento"
+            print("Sistema desbloqueado: empieza a pasar lista")
+    else:
+        modo_reconocimiento(frame)
 
     cv2.imshow("FaceCheck", frame)
     if cv2.waitKey(1) & 0xFF == ord("q"):
@@ -34,4 +73,6 @@ while True:
 
 cap.release()
 cv2.destroyAllWindows()
-print("Asistencia guardada en", seguidor.guardar_csv())
+
+if modo == "reconocimiento":
+    print("Asistencia guardada en", seguidor.guardar_csv())
