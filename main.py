@@ -1,3 +1,6 @@
+from collections import deque
+from time import perf_counter
+
 import cv2
 
 from src.reconocimiento_caras.embbedings import cargar_svm, cargar_knn, cargar_medias
@@ -24,6 +27,18 @@ def escribir(frame, texto, color):
     """Barra de estado arriba a la izquierda."""
     cv2.rectangle(frame, (0, 0), (frame.shape[1], 45), (0, 0, 0), -1)
     cv2.putText(frame, texto, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2)
+
+
+def dibujar_fps(frame, tiempos):
+    """Superpone la tasa de procesamiento de los últimos fotogramas."""
+    texto = "FPS: --"
+    if len(tiempos) > 1:
+        fps = (len(tiempos) - 1) / (tiempos[-1] - tiempos[0])
+        texto = f"FPS: {fps:.1f}"
+
+    fuente = cv2.FONT_HERSHEY_SIMPLEX
+    (ancho, _), _ = cv2.getTextSize(texto, fuente, 0.8, 2)
+    cv2.putText(frame, texto, (frame.shape[1] - ancho - 10, 30), fuente, 0.8, (255, 255, 255), 2)
 
 
 def modo_desbloqueo(frame):
@@ -54,6 +69,7 @@ cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)   # 1920x1080 es más lento de procesar
 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
 
 modo = "desbloqueo"
+tiempos = deque(maxlen=15)
 
 while True:
     ok, frame = cap.read()
@@ -67,6 +83,8 @@ while True:
     else:
         modo_reconocimiento(frame)
 
+    tiempos.append(perf_counter())
+    dibujar_fps(frame, tiempos)
     cv2.imshow("FaceCheck", frame)
     if cv2.waitKey(1) & 0xFF == ord("q"):
         break
