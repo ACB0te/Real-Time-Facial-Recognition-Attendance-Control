@@ -65,13 +65,27 @@ git clone https://github.com/ACB0te/Real-Time-Facial-Recognition-Attendance-Cont
 cd Real-Time-Facial-Recognition-Attendance-Control
 
 python3 -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+source .venv/bin/activate
 pip install -r requirements.txt
+```
+
+En Windows, tras clonar y entrar en el repositorio, ejecuta en PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
 
 > ⚠️ Usa **`opencv-contrib-python` 5**, que es lo que instala el `requirements.txt`. Con el paquete básico `opencv-python` 5, `cv2.CascadeClassifier` no existe. No instales los dos paquetes a la vez.
 
 Los modelos que no dependen de vuestras caras ya vienen en el repositorio: la red **SFace** (`modelos/SFace/`), la **cascada de Haar** (`modelos/`) y la **imagen de la llave** (`modelos/llave/llave.png`).
+
+#### Configurar la cámara en Windows
+
+[`main.py`](main.py) ya está preparado para Windows. Empieza por la cámara con **índice `0`**, que suele ser la webcam integrada. Abre la cámara con **`cv2.CAP_ANY`** para que OpenCV elija un backend disponible en Windows. En macOS usa **`cv2.CAP_AVFOUNDATION`** y el índice **`1`**, porque en el Mac de desarrollo la cámara `0` era virtual.
+
+Si en Windows no se abre la cámara correcta o la imagen sale negra, busca la línea `CAMARA = 1 if platform == "darwin" else 0` en el bloque **Configuración** de `main.py` y cambia el último `0` por `1` u otro índice. El backend se selecciona automáticamente.
 
 ### 2. Registro de las caras
 
@@ -129,9 +143,7 @@ Arriba de `main.py`:
 |---|---|---|
 | `METODO` | `"svm"` | Clasificador: `"svm"` o `"knn"` |
 | `CLAVE` | `(0, 90, 180)` | Contraseña de la tarjeta (dos posiciones seguidas no pueden ser iguales) |
-| `CAMARA` | `1` | Índice de la cámara |
-
-> 🍎 `main.py` está configurado para **macOS**: usa `cv2.CAP_AVFOUNDATION`, y en el Mac de desarrollo la cámara 0 era virtual. En Windows o Linux, cambia la línea de `cv2.VideoCapture` a `cv2.VideoCapture(0)`.
+| `CAMARA` | `1` en macOS, `0` en Windows y Linux | Índice de la cámara. Consulta [cómo ajustarlo](#configurar-la-cámara-en-windows). |
 
 ### Parámetros principales
 

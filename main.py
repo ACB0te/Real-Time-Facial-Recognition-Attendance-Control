@@ -1,4 +1,5 @@
 from collections import deque
+from sys import platform
 from time import perf_counter
 
 import cv2
@@ -12,7 +13,7 @@ from src.desbloqueo.secuencia import Secuencia
 # ---------------------------------------------------------------- Configuración
 METODO = "svm"           # o "knn"
 CLAVE = (0, 90, 180)     # posiciones de la tarjeta, en orden
-CAMARA = 1               # en este Mac la 0 da imagen en negro (cámara virtual); la 1 es la webcam
+CAMARA = 1 if platform == "darwin" else 0
 
 # ---------------------------------------------------------------- Carga (una vez)
 modelo = cargar_svm() if METODO == "svm" else cargar_knn()
@@ -64,7 +65,8 @@ def modo_reconocimiento(frame):
 
 
 # ---------------------------------------------------------------- Bucle
-cap = cv2.VideoCapture(CAMARA, cv2.CAP_AVFOUNDATION)
+backend = cv2.CAP_AVFOUNDATION if platform == "darwin" else cv2.CAP_ANY
+cap = cv2.VideoCapture(CAMARA, backend)
 cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)   # 1920x1080 es más lento de procesar
 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
 
